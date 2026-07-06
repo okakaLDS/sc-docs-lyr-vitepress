@@ -36,7 +36,7 @@ erDiagram
         string DELETE_FLG "削除フラグ"
     }
     TAZSD002 {
-        string JUCHU_NO PK_FK "受注番号"
+        string JUCHU_NO PK, FK "受注番号"
         int MEISAI_NO PK "明細番号"
         string HINMOKU_CD FK "品目コード"
         int SURYO "数量"
