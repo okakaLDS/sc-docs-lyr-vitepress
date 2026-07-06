@@ -27,6 +27,8 @@ export default withMermaid({
     // サイドバーは使わず、章をヘッダーのドロップダウンメニューに配置する
     nav: [
       { text: 'ホーム', link: '/' },
+      { text: '📊 進捗', link: '/dashboard' },
+      { text: '🏷️ タグ', link: '/tags' },
       { text: '表紙', link: '/01-cover/' },
       {
         text: '要件・方針',
