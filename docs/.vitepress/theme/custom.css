@@ -37,6 +37,25 @@
   max-width: 100% !important;
 }
 
+/* Mermaidシーケンス図: スティックマン型actorのラベルは背景が無いため、
+   participantボックス用の白文字(actorTextColor)を継承させず本文色にする */
+.vp-doc svg g.actor-man text,
+.vp-doc svg g.actor-man text tspan,
+.vp-doc svg text.actor-man,
+.vp-doc svg text.actor-man tspan {
+  fill: var(--vp-c-text-1) !important;
+}
+
+/* Mermaid: themeVariablesで固定した濃色テキストはダークモードでは本文色に切り替える
+   （背景の無い線上テキスト: メッセージ・alt/loopの条件ラベル・flowchartのノード外テキスト） */
+.dark .vp-doc svg text.messageText,
+.dark .vp-doc svg text.messageText tspan,
+.dark .vp-doc svg text.loopText,
+.dark .vp-doc svg text.loopText tspan,
+.dark .vp-doc svg .sequenceNumber {
+  fill: var(--vp-c-text-1) !important;
+}
+
 /* サイトタイトル横のロゴ */
 .VPNavBarTitle .logo {
   height: 24px;

@@ -224,6 +224,13 @@ export default withMermaid({
       actorTextColor: '#ffffff',
       actorBorder: '#303f9f',
       signalColor: '#3c3c43',
+      // 白背景上に直接乗るテキストは濃色にする（primaryTextColorの白を継承させない）
+      textColor: '#3c3c43',
+      signalTextColor: '#3c3c43',
+      labelTextColor: '#3c3c43',
+      loopTextColor: '#3c3c43',
+      noteTextColor: '#3c3c43',
+      actorLineColor: '#9fa8da',
       labelBoxBkgColor: '#eef0fb',
       clusterBkg: '#f6f7fd',
       clusterBorder: '#9fa8da',
