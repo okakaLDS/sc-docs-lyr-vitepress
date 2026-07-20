@@ -19,8 +19,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run docs:build
-        env:
-          DEPLOY_TARGET: cloudflare
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:

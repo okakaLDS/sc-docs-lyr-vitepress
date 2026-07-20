@@ -3,12 +3,9 @@ import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs'
 import fs from 'node:fs'
 import path from 'node:path'
 
-// DEPLOY_TARGET=cloudflare でビルドするとCloudflare Pages用（ルート配信）になる
-const IS_CLOUDFLARE = process.env.DEPLOY_TARGET === 'cloudflare'
-const BASE = IS_CLOUDFLARE ? '/' : '/sc-docs-lyr-vitepress/'
-const SITE_URL = IS_CLOUDFLARE
-  ? 'https://sc-docs-lyr-vitepress.pages.dev/'
-  : 'https://okakalds.github.io/sc-docs-lyr-vitepress/'
+// 公開先はCloudflare Pages（Access認証付き）のみ
+const BASE = '/'
+const SITE_URL = 'https://sc-docs-lyr-vitepress.pages.dev/'
 
 /** docs/ 配下の .md を再帰収集（.vitepress や snippets は除外） */
 function collectMdFiles(dir: string, base: string): string[] {
