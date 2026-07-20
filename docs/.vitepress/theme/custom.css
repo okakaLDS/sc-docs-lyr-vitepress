@@ -46,6 +46,23 @@
   fill: var(--vp-c-text-1) !important;
 }
 
+/* Mermaid flowchart: クラスタ(subgraph)の見出しは背景が常に薄色のため文字も常に濃色にする */
+.vp-doc svg .cluster-label span,
+.vp-doc svg .cluster-label p,
+.vp-doc svg g.cluster text,
+.vp-doc svg g.cluster text tspan {
+  color: #3c3c43 !important;
+  fill: #3c3c43 !important;
+}
+
+/* Mermaid flowchart: エッジラベル(OK/NG等)は薄アンバー背景なので常に濃色文字にする
+   （primaryTextColorの白を継承させない。背景色は両モード共通のため文字色も固定でよい） */
+.vp-doc svg .edgeLabel,
+.vp-doc svg .edgeLabel span,
+.vp-doc svg .edgeLabel p {
+  color: #3c3c43 !important;
+}
+
 /* Mermaid: themeVariablesで固定した濃色テキストはダークモードでは本文色に切り替える
    （背景の無い線上テキスト: メッセージ・alt/loopの条件ラベル・flowchartのノード外テキスト） */
 .dark .vp-doc svg text.messageText,
