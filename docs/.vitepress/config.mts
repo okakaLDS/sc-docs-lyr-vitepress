@@ -3,7 +3,12 @@ import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const SITE_URL = 'https://okakalds.github.io/sc-docs-lyr-vitepress/'
+// DEPLOY_TARGET=cloudflare でビルドするとCloudflare Pages用（ルート配信）になる
+const IS_CLOUDFLARE = process.env.DEPLOY_TARGET === 'cloudflare'
+const BASE = IS_CLOUDFLARE ? '/' : '/sc-docs-lyr-vitepress/'
+const SITE_URL = IS_CLOUDFLARE
+  ? 'https://sc-docs-lyr-vitepress.pages.dev/'
+  : 'https://okakalds.github.io/sc-docs-lyr-vitepress/'
 
 /** docs/ 配下の .md を再帰収集（.vitepress や snippets は除外） */
 function collectMdFiles(dir: string, base: string): string[] {
@@ -29,8 +34,8 @@ export default withMermaid({
   lang: 'ja',
   title: '半導体顧客向け基本設計書',
   description: '半導体顧客向け基本設計書（VitePress版）',
-  base: '/sc-docs-lyr-vitepress/',
-  head: [['link', { rel: 'icon', href: '/sc-docs-lyr-vitepress/images/favicon.png' }]],
+  base: BASE,
+  head: [['link', { rel: 'icon', href: `${BASE}images/favicon.png` }]],
 
   // Gitのコミット履歴からページ下部に最終更新日を自動表示
   lastUpdated: true,
