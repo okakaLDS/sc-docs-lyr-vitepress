@@ -1,5 +1,29 @@
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const SITE_URL = 'https://okakalds.github.io/sc-docs-lyr-vitepress/'
+
+/** docs/ 配下の .md を再帰収集（.vitepress や snippets は除外） */
+function collectMdFiles(dir: string, base: string): string[] {
+  const results: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'snippets' || entry.name === 'parts') continue
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) results.push(...collectMdFiles(full, base))
+    else if (entry.name.endsWith('.md')) results.push(path.relative(base, full))
+  }
+  return results.sort()
+}
+
+function parseFrontmatter(src: string): { title: string; status: string; body: string } {
+  const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/)
+  const fm = m?.[1] ?? ''
+  const title = fm.match(/^title:\s*"?([^"\r\n]+)"?/m)?.[1] ?? ''
+  const status = fm.match(/^status:\s*"?([^"\r\n]+)"?/m)?.[1] ?? ''
+  return { title, status, body: m ? src.slice(m[0].length) : src }
+}
 
 export default withMermaid({
   lang: 'ja',
@@ -10,6 +34,40 @@ export default withMermaid({
 
   // Gitのコミット履歴からページ下部に最終更新日を自動表示
   lastUpdated: true,
+
+  // ビルド完了後に llms.txt / llms-full.txt を生成する（AI向けサイト索引）
+  async buildEnd(siteConfig) {
+    const srcDir = siteConfig.srcDir
+    const files = collectMdFiles(srcDir, srcDir)
+
+    const indexLines: string[] = [
+      '# 半導体顧客向け基本設計書',
+      '',
+      '> 半導体顧客向けの基本設計書サイト。各ページは「本文」と「改定履歴」のタブで構成される。',
+      '> このファイルはビルド時に全ページから自動生成されている。',
+      '',
+      '## ページ一覧',
+      '',
+    ]
+    const fullParts: string[] = []
+
+    for (const rel of files) {
+      const src = fs.readFileSync(path.join(srcDir, rel), 'utf-8')
+      const { title, status, body } = parseFrontmatter(src)
+      if (!title) continue
+      const urlPath = rel.replace(/\\/g, '/').replace(/index\.md$/, '').replace(/\.md$/, '.html')
+      const url = SITE_URL + urlPath
+      indexLines.push(`- [${title}](${url})${status ? `（状態: ${status}）` : ''}`)
+      fullParts.push(`\n\n---\nURL: ${url}\nタイトル: ${title}\n状態: ${status}\n---\n\n${body.trim()}`)
+    }
+
+    fs.writeFileSync(path.join(siteConfig.outDir, 'llms.txt'), indexLines.join('\n') + '\n')
+    fs.writeFileSync(
+      path.join(siteConfig.outDir, 'llms-full.txt'),
+      '# 半導体顧客向け基本設計書（全文）' + fullParts.join('') + '\n'
+    )
+    console.log(`✓ llms.txt / llms-full.txt generated (${files.length} pages)`)
+  },
 
   markdown: {
     // 数式（LaTeX）を有効化
@@ -27,7 +85,6 @@ export default withMermaid({
     // サイドバーは使わず、章をヘッダーのドロップダウンメニューに配置する
     nav: [
       { text: 'ホーム', link: '/' },
-      { text: '📊 進捗', link: '/dashboard' },
       { text: '🏷️ タグ', link: '/tags' },
       { text: '表紙', link: '/01-cover/' },
       {
@@ -147,5 +204,30 @@ export default withMermaid({
     returnToTopLabel: 'ページトップへ戻る',
   },
 
-  mermaid: {},
+  // Mermaid図をサイトのブランドカラー（インディゴ×アンバー）に統一
+  mermaid: {
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#4051b5',
+      primaryTextColor: '#ffffff',
+      primaryBorderColor: '#303f9f',
+      lineColor: '#e8912d',
+      secondaryColor: '#fff3d6',
+      secondaryBorderColor: '#ffc120',
+      tertiaryColor: '#eef0fb',
+      tertiaryBorderColor: '#9fa8da',
+      noteBkgColor: '#fff3d6',
+      noteBorderColor: '#ffc120',
+      actorBkg: '#4051b5',
+      actorTextColor: '#ffffff',
+      actorBorder: '#303f9f',
+      signalColor: '#3c3c43',
+      labelBoxBkgColor: '#eef0fb',
+      clusterBkg: '#f6f7fd',
+      clusterBorder: '#9fa8da',
+      edgeLabelBackground: '#fff3d6',
+      attributeBackgroundColorOdd: '#f6f7fd',
+      attributeBackgroundColorEven: '#ffffff',
+    },
+  },
 })
