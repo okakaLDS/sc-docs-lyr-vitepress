@@ -41,7 +41,9 @@ http://localhost:5173/ で確認（保存すると自動リロード）。
 
 | 要素 | 実現方法 |
 |---|---|
-| 本文/改定履歴タブ | vitepress-plugin-tabs（`:::: tabs` / `== タブ名`） |
+| ドキュメント構成 | 2026-10-05 KC承認済み構成（1ドキュメント＝1フォルダ、【使い方】／【Template】／【Sample】）。原本はSVN `20261005_KC承認済み` |
+| ヘッダーメニュー／サイドバー | config.mts がフォルダ構成から自動生成（章＝ドロップダウン、章内の全ページ＝サイドバー） |
+| 本文/改定履歴タブ | vitepress-plugin-tabs（`:::: tabs` / `== タブ名`）。現行ページは未使用 |
 | Mermaid図解 | vitepress-plugin-mermaid（ブランドカラーは config.mts の themeVariables） |
 | statusバッジ自動表示 | front matter の `status:` 等を `theme/StatusBadge.vue` が表示 |
 | タグ一覧（/tags） | `docs/pages.data.ts`（データローダー）で全ページのfront matterを自動集計 |
@@ -53,7 +55,9 @@ http://localhost:5173/ で確認（保存すると自動リロード）。
 
 - front matter に `title` / `tags` / `status` を必ず書く（statusはバッジ・タグ一覧に反映される）
 - 集計対象から外すページは `exclude_from_dashboard: true` を付ける
-- ページを追加したら `docs/.vitepress/config.mts` の `nav`（ヘッダーメニュー）に追記する
+- ページを追加してもメニュー・サイドバーは自動で反映される（config.mts の手修正は不要）。表示順は【使い方】→【Template】→【Sample】→その他（数字は自然順）
+- **ファイル名の接頭辞は全角【】を使う**。VitePress は `[英数字]` を含むファイル名を動的ルートとして扱うため、原本の `[Template]` 等の半角は使えない
+- `{xxx}` 属性記法は無効化している（`{機能ID}` 等のプレースホルダーが見出しから消えるため）
 - MermaidのER図で複合キーは `PK, FK` と書く（`PK_FK` はSyntax errorになる）
 
 ## デプロイの仕組み

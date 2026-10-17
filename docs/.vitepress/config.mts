@@ -27,6 +27,82 @@ function parseFrontmatter(src: string): { title: string; status: string; body: s
   return { title, status, body: m ? src.slice(m[0].length) : src }
 }
 
+
+// ---- ナビ／サイドバーの自動生成（2026-10-05 KC承認済み構成） ----
+// 各ドキュメントは 1フォルダ＝【使い方】／【Template】／【Sample】 の3種。
+// VitePress は [英数字] を含むファイル名を動的ルートとみなすため、角括弧は全角【】にしている。
+const DOCS_DIR = path.resolve(__dirname, '..')
+const GROUP_ORDER = ['【使い方】', '【Template】', '【Sample】']
+
+function naturalKey(name: string): (string | number)[] {
+  return name.split(/(\d+)/).map((s) => (/^\d+$/.test(s) ? Number(s) : s))
+}
+function compareNames(a: string, b: string): number {
+  const ga = GROUP_ORDER.findIndex((g) => a.startsWith(g))
+  const gb = GROUP_ORDER.findIndex((g) => b.startsWith(g))
+  const ra = ga < 0 ? GROUP_ORDER.length : ga
+  const rb = gb < 0 ? GROUP_ORDER.length : gb
+  if (ra !== rb) return ra - rb
+  const ka = naturalKey(a), kb = naturalKey(b)
+  for (let i = 0; i < Math.max(ka.length, kb.length); i++) {
+    const x = ka[i] ?? '', y = kb[i] ?? ''
+    if (x === y) continue
+    if (typeof x === 'number' && typeof y === 'number') return x - y
+    return String(x).localeCompare(String(y), 'ja')
+  }
+  return 0
+}
+function listDir(dir: string) {
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter((e) => !e.name.startsWith('.') && (e.isDirectory() || e.name.endsWith('.md')))
+    .sort((a, b) => compareNames(a.name, b.name))
+}
+function toLink(rel: string): string {
+  return '/' + rel.replace(/\\/g, '/').replace(/index\.md$/, '').replace(/\.md$/, '')
+}
+function firstMd(dir: string): string | undefined {
+  for (const e of listDir(dir)) {
+    const full = path.join(dir, e.name)
+    if (e.isDirectory()) { const f = firstMd(full); if (f) return f }
+    else return full
+  }
+}
+function sidebarItems(dir: string): any[] {
+  return listDir(dir).flatMap((e) => {
+    const full = path.join(dir, e.name)
+    if (!e.isDirectory()) {
+      if (e.name === 'index.md') return []
+      return [{ text: e.name.replace(/\.md$/, ''), link: toLink(path.relative(DOCS_DIR, full)) }]
+    }
+    const hasIndex = fs.existsSync(path.join(full, 'index.md'))
+    return [{
+      text: e.name,
+      collapsed: true,
+      ...(hasIndex ? { link: toLink(path.relative(DOCS_DIR, path.join(full, 'index.md'))) } : {}),
+      items: sidebarItems(full),
+    }]
+  })
+}
+const CHAPTERS = fs.readdirSync(DOCS_DIR, { withFileTypes: true })
+  .filter((e) => e.isDirectory() && /^\d\d-/.test(e.name))
+  .map((e) => e.name)
+  .sort()
+function chapterNav(ch: string) {
+  const dir = path.join(DOCS_DIR, ch)
+  const text = ch.replace(/^(\d\d)-/, (_, n) => `${Number(n)}. `)
+  const subs = listDir(dir).filter((e) => e.isDirectory())
+  if (subs.length === 0) {
+    return { text, link: toLink(path.relative(DOCS_DIR, firstMd(dir)!)) }
+  }
+  return {
+    text,
+    items: subs.map((e) => ({
+      text: e.name,
+      link: toLink(path.relative(DOCS_DIR, firstMd(path.join(dir, e.name))!)),
+    })),
+  }
+}
+
 export default withMermaid({
   lang: 'ja',
   title: '半導体顧客向け基本設計書',
@@ -45,7 +121,7 @@ export default withMermaid({
     const indexLines: string[] = [
       '# 半導体顧客向け基本設計書',
       '',
-      '> 半導体顧客向けの基本設計書サイト。各ページは「本文」と「改定履歴」のタブで構成される。',
+      '> 半導体顧客向けの基本設計書サイト。各ドキュメントは【使い方】（記載ルール）／【Template】（空テンプレート）／【Sample】（記入例）の3種で構成される。',
       '> このファイルはビルド時に全ページから自動生成されている。',
       '',
       '## ページ一覧',
@@ -76,6 +152,9 @@ export default withMermaid({
     math: true,
     // 画像の遅延読み込み
     image: { lazyLoading: true },
+    // {xxx} 属性記法を無効化。設計書は {機能ID} 等を記入欄のプレースホルダーに使うため、
+    // 有効だと見出し末尾の {テーブル名} などが属性とみなされて消える
+    attrs: { disable: true },
     config(md) {
       md.use(tabsMarkdownPlugin)
     },
@@ -84,105 +163,15 @@ export default withMermaid({
   themeConfig: {
     logo: '/images/logo.png',
 
-    // サイドバーは使わず、章をヘッダーのドロップダウンメニューに配置する
+    // 章をヘッダーのドロップダウンに、章内の全ページを左サイドバーに配置する（どちらもフォルダから自動生成）
     nav: [
       { text: 'ホーム', link: '/' },
       { text: '🏷️ タグ', link: '/tags' },
-      { text: '表紙', link: '/01-cover/' },
-      {
-        text: '要件・方針',
-        items: [
-          { text: '背景・目的', link: '/02-system-requirements/01-background-purpose' },
-          { text: '開発方針', link: '/02-system-requirements/02-development-policy' },
-        ],
-      },
-      {
-        text: '業務設計',
-        items: [
-          { text: '業務フロー', link: '/03-business-design/01-business-flow' },
-          { text: 'ビジネスルール', link: '/03-business-design/02-business-rules' },
-          { text: '用語集', link: '/03-business-design/03-glossary' },
-        ],
-      },
-      {
-        text: '共通機能',
-        items: [
-          { text: '共通機能一覧', link: '/04-common-function-design/01-common-function-list' },
-          { text: '共通機能処理概要', link: '/04-common-function-design/02-common-function-overview' },
-        ],
-      },
-      {
-        text: '全体設計',
-        items: [
-          { text: 'システム関連図', link: '/05-system-design-overall/01-system-relation-diagram' },
-          { text: '運用フロー概要', link: '/05-system-design-overall/02-operation-flow-overview' },
-          { text: 'システムフロー・データフロー', link: '/05-system-design-overall/03-system-flow-dataflow' },
-          { text: '排他制御マトリクス', link: '/05-system-design-overall/04-exclusive-control-matrix' },
-          { text: 'CRUD表', link: '/05-system-design-overall/05-crud-table' },
-          { text: '状態遷移図', link: '/05-system-design-overall/06-state-transition-diagram' },
-          { text: 'メニュー構成表', link: '/05-system-design-overall/07-menu-structure-table' },
-          { text: 'ユーザーグループ・権限', link: '/05-system-design-overall/08-user-group-permissions' },
-          { text: '標準設計', link: '/05-system-design-overall/09-standard-design' },
-        ],
-      },
-      {
-        text: '一覧・台帳',
-        items: [
-          {
-            text: '一覧',
-            items: [
-              { text: 'システム機能一覧', link: '/06-system-design-lists/01-system-function-list' },
-              { text: '画面一覧', link: '/06-system-design-lists/02-screen-list' },
-              { text: '帳票一覧', link: '/06-system-design-lists/03-report-list' },
-              { text: 'ファイル一覧', link: '/06-system-design-lists/04-file-list' },
-              { text: 'IF一覧', link: '/06-system-design-lists/05-interface-list' },
-              { text: 'DB一覧', link: '/06-system-design-lists/06-database-list' },
-              { text: 'レスポンス一覧', link: '/06-system-design-lists/08-response-list' },
-            ],
-          },
-          {
-            text: 'システム環境設定・管理台帳',
-            items: [
-              { text: '採番一覧', link: '/06-system-design-lists/07-system-env-config-ledger/01-numbering-list' },
-              { text: '汎用コードマスタ項目', link: '/06-system-design-lists/07-system-env-config-ledger/02-general-code-master-items' },
-            ],
-          },
-        ],
-      },
-      {
-        text: 'DB・ファイル',
-        items: [
-          { text: 'DBレイアウト', link: '/07-database-file-design/01-db-layout' },
-          { text: 'ファイルレイアウト', link: '/07-database-file-design/02-file-layout' },
-          { text: 'ER図', link: '/07-database-file-design/03-er-diagram' },
-        ],
-      },
-      {
-        text: '機能設計',
-        items: [
-          { text: '機能定義書（一覧）', link: '/08-system-function-design/01-function-spec/' },
-          {
-            text: '機能A',
-            items: [
-              { text: '表紙', link: '/08-system-function-design/01-function-spec/01-function-a/01-cover' },
-              { text: '画面設計', link: '/08-system-function-design/01-function-spec/01-function-a/02-screen-design' },
-              { text: 'チェック処理概要', link: '/08-system-function-design/01-function-spec/01-function-a/03-check-process-overview' },
-              { text: 'ファイル出力仕様', link: '/08-system-function-design/01-function-spec/01-function-a/04-file-output-spec' },
-              { text: '更新条件表', link: '/08-system-function-design/01-function-spec/01-function-a/05-update-condition-table' },
-              { text: '検索条件表', link: '/08-system-function-design/01-function-spec/01-function-a/06-search-condition-table' },
-            ],
-          },
-        ],
-      },
-      {
-        text: '運用・インフラ',
-        items: [
-          { text: '運用方針', link: '/09-operation-design/01-operation-policy' },
-          { text: 'タイムチャート', link: '/09-operation-design/02-time-chart' },
-          { text: '機器構成', link: '/10-infra-design/01-equipment-configuration' },
-        ],
-      },
+      ...CHAPTERS.map(chapterNav),
     ],
+    sidebar: Object.fromEntries(
+      CHAPTERS.map((ch) => [`/${ch}/`, [{ text: ch, items: sidebarItems(path.join(DOCS_DIR, ch)) }]])
+    ),
 
     search: {
       provider: 'local',
