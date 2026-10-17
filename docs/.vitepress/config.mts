@@ -90,17 +90,19 @@ const CHAPTERS = fs.readdirSync(DOCS_DIR, { withFileTypes: true })
 function chapterNav(ch: string) {
   const dir = path.join(DOCS_DIR, ch)
   const text = ch.replace(/^(\d\d)-/, (_, n) => `${Number(n)}. `)
-  const subs = listDir(dir).filter((e) => e.isDirectory())
-  if (subs.length === 0) {
+  const entries = listDir(dir)
+  if (entries.length === 1) {
     return { text, link: toLink(path.relative(DOCS_DIR, firstMd(dir)!)) }
   }
-  return {
-    text,
-    items: subs.map((e) => ({
-      text: e.name,
-      link: toLink(path.relative(DOCS_DIR, firstMd(path.join(dir, e.name))!)),
-    })),
-  }
+  // 章直下のファイルとフォルダを混在させたまま、自然順（5-1 … 5-8, 5-9）に並べる
+  const label = (name: string) => name.replace(/^【Sample】/, '').replace(/\.md$/, '')
+  const items = entries
+    .map((e) => {
+      const full = path.join(dir, e.name)
+      return { text: label(e.name), link: toLink(path.relative(DOCS_DIR, e.isDirectory() ? firstMd(full)! : full)) }
+    })
+    .sort((a, b) => compareNames(a.text, b.text))
+  return { text, items }
 }
 
 export default withMermaid({

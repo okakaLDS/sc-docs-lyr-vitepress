@@ -43,7 +43,7 @@ doc_no: "8.3.2"
 
 本プロシージャーは呼び出し元（バッチ`NOUKI_RENKEI.sql`）側で`WHENEVER SQLERROR EXIT SQL.SQLCODE`／
 `WHENEVER OSERROR EXIT FAILURE`を設定しており、未捕捉のOracleエラーが発生した場合はSQL\*Plus自体が
-非0の終了コードで異常終了する（[処理概要](NOUKI_PKG_02_処理概要.md)5.も参照）。
+非0の終了コードで異常終了する（[処理概要](<./NOUKI_PKG_02_処理概要.md>)5.も参照）。
 
 ## 6. パッケージ内の他プロシージャーの引数（参考、未詳細調査）
 
