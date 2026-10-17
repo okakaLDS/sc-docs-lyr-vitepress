@@ -24,13 +24,16 @@
   --vp-home-hero-image-filter: blur(56px);
 }
 
-/* サイドバー無し構成：本文エリアを広く使う */
-.VPDoc .container {
-  max-width: 1440px !important;
+/* 本文エリアを画面幅いっぱいに使う。
+   VitePress 既定はレイアウト全体を 1440px で中央寄せするため、広い画面では左右が大きく空く。
+   上限を外すと、サイドバーは左端に寄り、本文は残りの幅いっぱいに広がる（右の目次は残す） */
+:root {
+  --vp-layout-max-width: 100%;
 }
 
+.VPDoc .container,
 .VPDoc .content {
-  max-width: 1104px !important;
+  max-width: none !important;
 }
 
 .VPDoc .content-container {
